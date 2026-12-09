@@ -1,0 +1,16 @@
+scenario_id,difficulty,replicate,description,n_unavailable_cells,pct_of_cells,n_baseline_duties_broken,n_slots_short,total_shortage,min_slack,necessarily_infeasible,source
+L1_MILD_R1,L1_MILD,1,5% random unavailable cells (feasible),66,0.05,13,0,0,1,False,SYNTHETIC
+L1_MILD_R2,L1_MILD,2,5% random unavailable cells (feasible),66,0.05,14,0,0,2,False,SYNTHETIC
+L1_MILD_R3,L1_MILD,3,5% random unavailable cells (feasible),66,0.05,14,0,0,3,False,SYNTHETIC
+L2_MEDIUM_R1,L2_MEDIUM,1,10% random (feasible),132,0.1,29,0,0,0,False,SYNTHETIC
+L2_MEDIUM_R2,L2_MEDIUM,2,10% random (feasible),132,0.1,28,0,0,2,False,SYNTHETIC
+L2_MEDIUM_R3,L2_MEDIUM,3,10% random (feasible),132,0.1,30,0,0,0,False,SYNTHETIC
+L3_HARD_R1,L3_HARD,1,"20% random (feasible, tight at the busiest slots)",264,0.2,46,0,0,0,False,SYNTHETIC
+L3_HARD_R2,L3_HARD,2,"20% random (feasible, tight at the busiest slots)",264,0.2,55,0,0,0,False,SYNTHETIC
+L3_HARD_R3,L3_HARD,3,"20% random (feasible, tight at the busiest slots)",264,0.2,55,0,0,0,False,SYNTHETIC
+L4_PEAK_STRESS_R1,L4_PEAK_STRESS,1,10% random + the 3 busiest slots pushed 1/2/3 people short (INFEASIBLE by design),159,0.12,57,3,3,-1,True,SYNTHETIC
+L4_PEAK_STRESS_R2,L4_PEAK_STRESS,2,10% random + the 3 busiest slots pushed 1/2/3 people short (INFEASIBLE by design),163,0.123,56,3,6,-2,True,SYNTHETIC
+L4_PEAK_STRESS_R3,L4_PEAK_STRESS,3,10% random + the 3 busiest slots pushed 1/2/3 people short (INFEASIBLE by design),166,0.126,60,3,9,-3,True,SYNTHETIC
+L5_DAY_ABSENCES_R1,L5_DAY_ABSENCES,1,5% random + 5/8/12 TAs absent the whole busiest day (INFEASIBLE by design),95,0.072,26,1,3,-3,True,SYNTHETIC
+L5_DAY_ABSENCES_R2,L5_DAY_ABSENCES,2,5% random + 5/8/12 TAs absent the whole busiest day (INFEASIBLE by design),113,0.086,26,1,7,-7,True,SYNTHETIC
+L5_DAY_ABSENCES_R3,L5_DAY_ABSENCES,3,5% random + 5/8/12 TAs absent the whole busiest day (INFEASIBLE by design),135,0.102,35,1,11,-11,True,SYNTHETIC

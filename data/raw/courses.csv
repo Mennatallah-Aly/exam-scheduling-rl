@@ -1,0 +1,54 @@
+course_code,course_title,instructors,date,slot_id,ts_id,n_students_total,n_halls,is_ger,dept_prefix,level_digit,source,exam_type
+CSAI 100,Intro to Computational Science and AI,Khaled El Sayed,2026-11-07,S3,2026-11-07_S3,14.0,1,False,CSAI,1,REAL,STUDENT_SEATING
+DSAI 427,Big Data Analytics,Mayada Ali,2026-11-07,S3,2026-11-07_S3,17.0,1,False,DSAI,4,REAL,STUDENT_SEATING
+SW 401,Parallel and Distributed Computing,Samar Elbedwehy,2026-11-07,S4,2026-11-07_S4,30.0,1,False,SW,4,REAL,STUDENT_SEATING
+DSAI 203,Data Integration and Visualization,"Mohamed Elhalaby, Saeed Mohsen",2026-11-07,S6,2026-11-07_S6,339.0,3,False,DSAI,2,REAL,STUDENT_SEATING
+ITNS 404,Net Performance Monitoring & Troubleshooting,Mohamed Mahdy,2026-11-07,S6,2026-11-07_S6,11.0,1,False,ITNS,4,REAL,STUDENT_SEATING
+DSAI 413,Multimedia Analytics,Saeed Mohsen,2026-11-07,S7,2026-11-07_S7,31.0,1,False,DSAI,4,REAL,STUDENT_SEATING
+IT 205,Enterprise System Architecture,Mohamed Mahdy,2026-11-07,S7,2026-11-07_S7,27.0,1,False,IT,2,REAL,STUDENT_SEATING
+DSAI 353,Natural Language Processing,Samar Elbedwehy,2026-11-08,S1,2026-11-08_S1,30.0,1,False,DSAI,3,REAL,STUDENT_SEATING
+SCH 244 / SCH 281,Leadership & Professionalism (GER),,2026-11-08,S2,2026-11-08_S2,,1,True,SCH,2,REAL (partial),INVIGILATION_ONLY_GER
+CSAI 301,Artificial Intelligence,Sabah Sayed,2026-11-08,S3,2026-11-08_S3,170.0,1,False,CSAI,3,REAL,STUDENT_SEATING
+SCH 210,Social Issues (GER),,2026-11-08,S3,2026-11-08_S3,,1,True,SCH,2,REAL (partial),INVIGILATION_ONLY_GER
+SWGCG 401,Design & Geom Modeling for Vis & Comm,Mahmoud Zeidan,2026-11-08,S3,2026-11-08_S3,7.0,1,False,SWGCG,4,REAL,STUDENT_SEATING
+CSAI 101/111,Fundamentals of Programming,"Ghada Dahy, Ibrahim Eldesouky",2026-11-08,S5,2026-11-08_S5,540.0,4,False,CSAI,1,REAL,STUDENT_SEATING
+CSAI 202,Introduction to Database Systems,"Ashraf Hendam, Yousry Abdelazeem",2026-11-08,S5,2026-11-08_S5,454.0,4,False,CSAI,2,REAL,STUDENT_SEATING
+SWHCI 301,Prototyping Algorithmic Experiences,Hussein Jad,2026-11-08,S5,2026-11-08_S5,3.0,1,False,SWHCI,3,REAL,STUDENT_SEATING
+CSAI 302,Advanced Database Systems,Yousry Abdelazeem,2026-11-08,S6,2026-11-08_S6,49.0,1,False,CSAI,3,REAL,STUDENT_SEATING
+DSAI 406,Machine Learning Eng for Production,Saeed Mohsen,2026-11-08,S6,2026-11-08_S6,14.0,1,False,DSAI,4,REAL,STUDENT_SEATING
+SWAPD 301,Software Systems Requirements Dev,Dina Ezzat,2026-11-08,S7,2026-11-08_S7,44.0,1,False,SWAPD,3,REAL,STUDENT_SEATING
+SWHCI 352,User-Focused Sensing Systems,Hussein Jad,2026-11-08,S7,2026-11-08_S7,8.0,1,False,SWHCI,3,REAL,STUDENT_SEATING
+DSAI 402,Reinforcement Learning,Mohamed Ghalwash,2026-11-09,S1,2026-11-09_S1,96.0,1,False,DSAI,4,REAL,STUDENT_SEATING
+IT 411,Enterprise Resources Planning,Sahar Abdelrahman,2026-11-09,S1,2026-11-09_S1,11.0,1,False,IT,4,REAL,STUDENT_SEATING
+DSAI 308,Deep Learning,Khaled El Sayed,2026-11-09,S2,2026-11-09_S2,87.0,1,False,DSAI,3,REAL,STUDENT_SEATING
+CSAI 253,Machine Learning,Khaled El Sayed,2026-11-09,S3,2026-11-09_S3,34.0,1,False,CSAI,2,REAL,STUDENT_SEATING
+ITNS 301,Network Administration,Tarek Salem,2026-11-09,S6,2026-11-09_S6,3.0,1,False,ITNS,3,REAL,STUDENT_SEATING
+SWGCG 301,Computer Graphics and Multimedia Systems,Yahia El-Wahed,2026-11-09,S6,2026-11-09_S6,10.0,1,False,SWGCG,3,REAL,STUDENT_SEATING
+SW 403,AI in Modern Software Engineering,Mohamed Rakha,2026-11-10,S3,2026-11-10_S3,8.0,1,False,SW,4,REAL,STUDENT_SEATING
+SWHCI 401,Human Information Processing and AI,Sherif ElGohary,2026-11-10,S3,2026-11-10_S3,2.0,1,False,SWHCI,4,REAL,STUDENT_SEATING
+IT 402,Fundamentals of Cybersecurity & Encryption,Sahar Abdelrahman,2026-11-10,S5,2026-11-10_S5,6.0,1,False,IT,4,REAL,STUDENT_SEATING
+SCH 211,Professional Ethics and Legal Aspects (GER),,2026-11-10,S6,2026-11-10_S6,,1,True,SCH,2,REAL (partial),INVIGILATION_ONLY_GER
+SWAPD 451,Software Maintenance,Mohamed Rakha,2026-11-10,S6,2026-11-10_S6,19.0,1,False,SWAPD,4,REAL,STUDENT_SEATING
+IT 308,Cloud Computing Architecture,Sahar Abdelrahman,2026-11-10,S7,2026-11-10_S7,4.0,1,False,IT,3,REAL,STUDENT_SEATING
+CSAI 252,Introduction to Computer Networks,"Heba Aty, Tarek Salem",2026-11-11,S1,2026-11-11_S1,528.0,4,False,CSAI,2,REAL,STUDENT_SEATING
+ITNS 403,Storage Area Networks,Tarek Salem,2026-11-11,S1,2026-11-11_S1,11.0,1,False,ITNS,4,REAL,STUDENT_SEATING
+SCH 105 / SCH 105 (BUS),Critical Thinking (GER),,2026-11-11,S2,2026-11-11_S2,,1,True,SCH,1,REAL (partial),INVIGILATION_ONLY_GER
+DSAI 403,Nature Inspired Computation,Mohamed Ata,2026-11-11,S3,2026-11-11_S3,91.0,1,False,DSAI,4,REAL,STUDENT_SEATING
+SW 252,Embedded Systems,Manar Shaker,2026-11-11,S3,2026-11-11_S3,66.0,1,False,SW,2,REAL,STUDENT_SEATING
+SCH 261,Engineering Project Management (GER),,2026-11-11,S4,2026-11-11_S4,,1,True,SCH,2,REAL (partial),INVIGILATION_ONLY_GER
+DSAI 104,Knowledge Representation and Reasoning,Saeed Mohsen,2026-11-11,S5,2026-11-11_S5,26.0,1,False,DSAI,1,REAL,STUDENT_SEATING
+SWAPD 402,Mobile Application Development,Yousry Abdelazeem,2026-11-11,S5,2026-11-11_S5,22.0,1,False,SWAPD,4,REAL,STUDENT_SEATING
+CSAI 203,Introduction to Software Engineering,"Mahmoud Zeidan, Mohamed Rakha, Sabah Sayed",2026-11-11,S7,2026-11-11_S7,269.0,1,False,CSAI,2,REAL,STUDENT_SEATING
+SWGCG 402,Visual Effects Production,Hussein Jad,2026-11-12,S1,2026-11-12_S1,6.0,1,False,SWGCG,4,REAL,STUDENT_SEATING
+SW 301,Object-Oriented Analysis and Design,Mahmoud Zeidan,2026-11-12,S2,2026-11-12_S2,65.0,1,False,SW,3,REAL,STUDENT_SEATING
+DSAI 456,Speech Recognition,Mohamed Ghalwash,2026-11-12,S4,2026-11-12_S4,96.0,1,False,DSAI,4,REAL,STUDENT_SEATING
+CSAI 201,Data Structures,"Elmahdy Maree, Mayada Ali, Mohamed Elhalaby",2026-11-12,S5,2026-11-12_S5,458.0,4,False,CSAI,2,REAL,STUDENT_SEATING
+CSAI 251,Algorithm Design and Analysis,Mayada Ali,2026-11-12,S7,2026-11-12_S7,36.0,1,False,CSAI,2,REAL,STUDENT_SEATING
+SWHCI 402,AI Based Products and Services,Hussein Jad,2026-11-12,S7,2026-11-12_S7,2.0,1,False,SWHCI,4,REAL,STUDENT_SEATING
+CSAI 205,Fundamentals of Circuits and Electronics,Mohamed Ata,2026-11-14,S1,2026-11-14_S1,366.0,3,False,CSAI,2,REAL,STUDENT_SEATING
+SWAPD 401,"Software Testing, Validation, and QA",Amr Afifi,2026-11-14,S1,2026-11-14_S1,25.0,1,False,SWAPD,4,REAL,STUDENT_SEATING
+CSAI 102/112,Digital Logic and Computer Architecture,"Elmahdy Maree, Ibrahim Swelam, Mohamed Ghalwash",2026-11-14,S3,2026-11-14_S3,530.0,4,False,CSAI,1,REAL,STUDENT_SEATING
+SW 402,Software Project Management,Amr Afifi,2026-11-14,S3,2026-11-14_S3,89.0,1,False,SW,4,REAL,STUDENT_SEATING
+DSAI 307,Statistical Inference,Rasha Mandouh,2026-11-14,S6,2026-11-14_S6,117.0,1,False,DSAI,3,REAL,STUDENT_SEATING
+ITNS 406,Network Resilience and Hardening,Mohamed Mahdy,2026-11-14,S6,2026-11-14_S6,10.0,1,False,ITNS,4,REAL,STUDENT_SEATING
+SW 302,User Interface Development,Mohamed Rakha,2026-11-14,S7,2026-11-14_S7,68.0,1,False,SW,3,REAL,STUDENT_SEATING
