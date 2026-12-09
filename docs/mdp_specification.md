@@ -1,505 +1,525 @@
-# MDP Specification
+# Exam Seating and Invigilation Scheduling
+## Markov Decision Process (MDP) Specification
 
-## Exam Seating and Invigilation Scheduling
+### 1. Project Overview
 
+The goal of this project is to develop a Reinforcement Learning (RL) system that generates valid exam seating and invigilation assignments.
 
+The agent is responsible for:
+1. Assigning students to available examination halls.
+2. Respecting hall capacities and examination schedules.
+3. Assigning available invigilators to the required hall placements.
+4. Handling disruptions, such as unavailable invigilators or halls.
+5. Producing a complete schedule while minimizing unnecessary invigilator assignments.
 
-## 1. Problem Description
-
-The goal is to create a valid exam schedule by:
-
-1. Seating the students of every exam in examination halls.
-2. Assigning invigilators to every exam session.
-
-The exam timetable is fixed. Each exam already has a date and a time slot. The agent does not change the timetable; it decides **where students sit** and **who invigilates**.
-
-### 1.1. Key Terms
-
-| Term | Definition | Dataset |
-|---|---|---|
-| `exam_group` | All students registered in the same course in the same time slot. This is the unit that is seated. | One row per course in `courses.csv` (`course_code` + `ts_id`) |
-| `section` | One `exam_group` placed in one hall (the university's original seating arrangement). Used only as the baseline, never as an agent input. | One row per session in `exams.csv` (`exam_id`) |
-| `placement` | A pair `(exam_group, hall)` with more than zero students seated by the agent. Invigilators are assigned to placements. | Built by the agent |
-| Time slot (`ts_id`) | One of 7 daily slots (08:30, 09:45, 11:00, 12:15, 13:30, 14:45, 16:00), 60 minutes each. | `timeslots.csv` |
-
-> `exam_id` in `exams.csv` is not an agent-level object. It represents the university's original choice of hall for a section. The agent creates its own placements.
-
-### 1.2. Exam Types
-
-Exam types are identified by `exam_type` in `exams.csv` and `courses.csv`.
-
-| Type | Meaning | Student Seating Task | Invigilator Task |
-|---|---|---|---|
-| `STUDENT_SEATING` | Normal exam with a known student count (48 exam groups) | Yes | Yes |
-| `INVIGILATION_ONLY_GER` | GER exam (SCH courses), with no student count (5 sessions) | No | Yes (fixed requirement) |
-
-GER exams are fixed sessions. Their hall and time slot come from the dataset, and the agent does not seat students for them.
-
-They still occupy their hall in that time slot, and their invigilators are assigned like any other duty.
-
-### 1.3. Order of Decisions
-
-Invigilator requirements depend on how many students sit in each hall. Therefore, decisions follow this order inside every time slot:
-
-1. **Seating phase:** All students of all exam groups in the time slot are seated.
-2. **Staffing phase:** Invigilators are assigned to the placements of the time slot and to the fixed GER sessions.
-
-A placement can receive invigilators only after the seating of its `exam_group` is complete.
-
-Time slots are processed chronologically.
+The examination timetable is considered fixed. The agent optimizes student seating and invigilator assignments without changing examination dates or time slots.
 
 ---
 
-## 2. State (S)
+### 2. Dataset Description
 
-The state includes:
+The dataset contains synthetic and anonymized examination information.
 
-- For each `exam_group`: the number of students still unseated.
-- For each placement `(exam_group, hall)`: the number of students seated.
-- For each hall and time slot: remaining capacity and the exam group or GER session occupying it.
-- For each placement and GER session: the number of invigilators assigned and the number still required.
-- For each `exam_group`: the total number of invigilators assigned across all its placements.
-- For each invigilator and time slot: availability (from the selected availability scenario) and whether the invigilator is already assigned.
-- Hall availability, including any hall disruptions.
-- The current time slot and current phase (seating or staffing).
-- Invigilator workload so far, measured by the number of assigned duties per invigilator.
+The main dataset includes:
 
-The state is updated after every action.
-
----
-
-## 3. Actions (A)
-
-### 3.1. Seat Students
-
-**Action:** `(exam_group, hall, k)`
-
-Places `k` students of the selected `exam_group` in the selected `hall`.
-
-Conditions:
-
-- The `exam_group` is of type `STUDENT_SEATING` and belongs to the current time slot.
-- The hall is available in that time slot.
-- The hall is free or already used by the same `exam_group`.
-- A hall cannot host two different exam groups in the same time slot.
-- A hall occupied by a GER session cannot be used for student seating.
-- `0 < k ≤ remaining unseated students` of the `exam_group`.
-- `k ≤ remaining capacity` of the hall.
-
-#### Discrete Seating Actions
-
-To avoid an excessively large action space, the agent does not choose every possible value of `k`.
-
-For each `(exam_group, hall)` pair, define:
-
-`L = min(remaining unseated students, remaining hall capacity)`
-
-The available values of `k` are selected from the following discrete set:
-
-`K = {1, 5, 10, 20, 30, 40, ..., 300, L}`
-
-Only positive values not exceeding `L` are included, and duplicate values are removed.
-
-The final option `L` allows the agent to fill the available capacity or seat all remaining students when necessary.
-
-This design reduces the number of possible seating actions while preserving the ability to complete the seating allocation.
-
-Seating is block-based rather than student-by-student because hall constraints depend on the number of students, not on their identities.
-
-Individual student registrations are used only for the timetable-level checks in Section 6B.
-
-### 3.2. Assign Invigilator
-
-**Action:** `(person, placement)`
-
-The `placement` can be either:
-
-- A student placement `(exam_group, hall)`.
-- A fixed GER session.
-
-Conditions:
-
-- Seating of the `exam_group` must be complete before assigning invigilators to its placements. This condition is not needed for GER sessions.
-- The placement must still need invigilators.
-- The invigilator must be available in the time slot.
-- The invigilator must not have another duty in the same time slot.
-- The invigilator must not already be assigned to the same placement.
-
-An extra invigilator beyond the required number of a placement is not allowed during normal operation. Such actions are masked and can only be tested in relaxed-masking experiments.
-
-The agent does not distinguish between `PROTECTOR` and `SUPERVISOR`. Both roles count toward the required number of invigilators.
-
-### 3.3. Action Masking
-
-In normal mode, actions that violate hard constraints (Section 6A) are masked.
-
-The same feasibility rules and hard constraints must be used by the RL agent, random baseline, and greedy baseline during the main evaluation.
-
-Action masking can be disabled or relaxed in separate ablation experiments to measure its effect on scheduling performance and constraint violations.
-
----
-
-## 4. Transition (T)
-
-### 4.1. After a Seating Action
-
-After seating `k` students:
-
-- The number of students seated in the placement increases by `k`.
-- The number of unseated students in the `exam_group` decreases by `k`.
-- The remaining capacity of the hall decreases by `k`.
-- The hall is marked as occupied by this `exam_group` for the current time slot.
-
-When the `exam_group` has no unseated students left, its seating is complete.
-
-At that point, invigilator actions for its placements become available.
-
-The required number of invigilators for each placement is calculated as:
-
-`required(placement) = ceil(students seated in the placement / 30)`
-
-The minimum staffing requirement for the entire exam group is:
-
-`R_g = ceil(total students in the exam_group / 30)`
-
-The total number of invigilators assigned across all placements of the same exam group is tracked separately from the requirements of individual placements.
-
-### 4.2. After an Invigilator Assignment
-
-After assigning an invigilator:
-
-- The invigilator is added to the placement.
-- The number of invigilators still required by the placement decreases.
-- The invigilator becomes busy for the time slot.
-- The invigilator's workload counter increases.
-- The total number of invigilators assigned to the corresponding `exam_group` increases.
-
-The reward for this assignment depends on the total number of invigilators already assigned to that `exam_group`, as described in Section 5.
-
-### 4.3. Constraint Violations
-
-When masking is relaxed, the environment records:
-
-- Hall capacity violations.
-- Invigilator double-bookings.
-- Assignments to unavailable invigilators.
-- Extra invigilators assigned beyond a placement's requirement.
-
-These violations are used for evaluating the effect of relaxing action masking.
-
-### 4.4. Dynamic Disruptions
-
-Dynamic disruptions are supported through `disruption_scenarios.csv` and `ta_availability_scenarios.csv`.
-
-**Case 1: An assigned invigilator becomes unavailable**
-
-1. The existing assignment is cancelled.
-2. The placement's missing-invigilator count increases.
-3. The agent attempts to assign another available invigilator.
-
-**Case 2: A hall becomes unavailable**
-
-1. The seating allocation of that hall is removed.
-2. The affected students return to the unseated pool of their `exam_group`.
-3. All invigilator assignments of the affected placement are cancelled.
-4. The cancelled invigilators become available again, provided they are not assigned to another duty.
-5. The seating of the affected `exam_group` is reopened.
-6. The agent re-seats the students in the remaining available halls.
-7. Invigilator requirements are recalculated using `ceil(seated students / 30)` for the new placements.
-8. The agent assigns invigilators again.
-
-The fixed exam timetable is preserved in all cases.
-
----
-
-## 5. Reward (R)
-
-The following are the initial reward values. They can be tuned during experiments, and the reward terms can be studied through ablation experiments.
-
-| Event | Reward |
+| Component | Quantity |
 |---|---:|
-| Seating `k` students through a valid action | `+k / 30` |
-| Invigilator assignment within the exam group's minimum staffing requirement | `+1` |
-| Invigilator assignment beyond the exam group's minimum staffing requirement, but required by a placement | `-0.5` |
-| Extra invigilator beyond a placement's requirement | Not allowed in normal mode; masked |
-| Invigilator double-booking or unavailable assignment | `-1` when masking is relaxed |
-| Exceeding hall capacity | `-1` when masking is relaxed |
-| Completing a valid schedule | `+2` |
-
-### 5.1. Seating Reward
-
-The reward is proportional to the number of students seated.
-
-For an action that places `k` students, the reward is `+k/30`.
-
-This ensures that splitting the same seating allocation into more or fewer actions does not change the total seating reward.
-
-Seating all 4,949 students yields approximately 165 reward points.
-
-### 5.2. Invigilator Reward
-
-The staffing reward is calculated at the `exam_group` level rather than independently for every placement.
-
-For each student `exam_group`, define:
-
-`R_g = ceil(total students in the exam_group / 30)`
-
-The first `R_g` valid invigilator assignments across all placements of that exam group receive:
-
-`+1 each`
-
-Any additional invigilator assignment required to complete another placement of the same exam group receives:
-
-`-0.5 each`
-
-This prevents the agent from receiving additional positive rewards simply by splitting students across more halls.
-
-Each placement must still receive its own required number of invigilators to satisfy the completion conditions.
-
-**Example:**
-
-An exam group contains 150 students.
-
-- Minimum requirement for the entire group: `ceil(150/30) = 5`.
-- If the agent uses 5 placements, each containing 30 students, it needs 5 invigilators and receives `+5`.
-- If the agent uses 10 placements, each containing 15 students, it needs 10 invigilators to satisfy the placement requirements.
-- The first 5 assignments receive `+5`.
-- The remaining 5 assignments receive `-2.5`.
-
-Therefore, the agent is encouraged to avoid unnecessary fragmentation.
-
-For GER sessions, the fixed `required_invigilators` value is used. Each valid assignment up to that requirement receives `+1`.
-
-### 5.3. Penalties
-
-Extra invigilators beyond the required number of a placement are masked during normal operation.
-
-Other constraint violations are penalized when action masking is relaxed.
-
-### 5.4. Completion Reward
-
-The agent receives `+2` when:
-
-- All students are seated.
-- Every placement has its required invigilators.
-- Every GER session has its required invigilators.
-- No hard constraint is violated.
-
-### 5.5. Student Conflicts
-
-Student overlap and the daily exam limit are not part of the reward. They are handled separately as described in Section 6B.
-
----
-
-## 6. Constraints
-
-### 6A. Hard Constraints Enforced by the Environment
-
-The environment enforces the following constraints:
-
-1. **Hall capacity:** The number of students seated in a hall must not exceed its capacity in that time slot.
-
-2. **One exam group per hall per time slot:** A hall cannot host two different exam groups or a GER session and an exam group in the same time slot.
-
-3. **Invigilator availability:** An invigilator can only be assigned to time slots where they are available.
-
-4. **No overlapping duties:** An invigilator cannot supervise two sessions in the same time slot.
-
-5. **Unique assignment:** The same invigilator cannot be assigned twice to the same placement.
-
-6. **Seating completeness:** All students of every `STUDENT_SEATING` exam group must be seated for successful completion.
-
-7. **Required invigilators:**
-   - For a `STUDENT_SEATING` placement: `ceil(seated students / 30)`.
-   - For an `INVIGILATION_ONLY_GER` session: the fixed value in the `required_invigilators` column of `exams.csv`.
-
-8. **Role handling:** `PROTECTOR` and `SUPERVISOR` both count toward the requirement. The agent does not distinguish between them.
-
-9. **No placement overstaffing in normal mode:** A placement cannot receive more invigilators than its calculated requirement.
-
-The minimum staffing rule for student placements is one invigilator per 30 students.
-
-The upper bound of one invigilator per 25 students is not enforced.
-
-> The dataset column `exams.required_invigilators` represents the requirement for the university's original sections. For the agent's placements, the requirement is recalculated from the number of students actually seated in each placement.
-
-### 6B. Timetable-Level Checks: Detect and Report
-
-Because the exam timetable is fixed, changing hall assignments cannot solve student timetable conflicts.
-
-These conflicts are checked separately from the agent's seating and invigilation decisions, using individual student registrations.
-
-The checks include:
-
-1. **Student exam overlap:** A student must not have two exams in the same time slot.
-
-2. **Daily exam limit:** A student must not have more than two exams per day.
-
-The agent does not repair these conflicts.
-
-**Evaluation**
-
-Conflict detection is evaluated using precision and recall against `injected_conflicts.csv`, on `registrations_with_conflicts.csv`.
-
-The test data contains:
-
-- 30 injected same-slot overlaps.
-- 30 injected daily-limit violations.
-
-The clean `registrations.csv` contains no conflicts.
-
----
-
-## 7. Episode Termination
-
-### 7.1. Successful Completion
-
-An episode is successfully completed when:
-
-- All students are seated.
-- Every placement has its required invigilators.
-- Every GER session has its required invigilators.
-- No hard constraint is violated.
-
-### 7.2. No Feasible Action
-
-The episode ends if no valid action remains.
-
-Examples include:
-
-- Not enough available invigilators.
-- Not enough available hall capacity.
-- No feasible hall remaining for the unseated students.
-
-### 7.3. Incomplete Episodes
-
-Some availability scenarios may be infeasible by design.
-
-Therefore, an episode that cannot complete all assignments is evaluated using the percentage of required assignments filled.
-
-The results are reported separately for:
-
-- Student seating completion.
-- Invigilation completion.
-
-This allows the system to measure partial scheduling performance instead of treating every incomplete episode as a completely invalid result.
-
----
-
-## 8. Dataset Assumptions
-
-### 8.1. Source
-
-The dataset is based on the Fall 2026 midterm timetable of the CSAI faculty (7–14 November 2026), together with labelled synthetic and derived tables.
-
-Tables carry a `source` column with one of the following values:
-
-- `REAL`
-- `DERIVED`
-- `ASSUMED`
-- `SYNTHETIC`
-
-### 8.2. Dataset Size
-
-| Item | Value |
-|---|---:|
-| Exam sections in the university timetable (`exams.csv`) | 72 |
-| `STUDENT_SEATING` sections | 67 |
-| `INVIGILATION_ONLY_GER` sessions | 5 |
-| Seating exam groups (`courses.csv`) | 48 |
-| Students to seat | 4,949 |
+| Students | 1,388 |
+| Registrations | 4,949 |
+| Courses | 53 |
+| Examination groups | 48 |
+| Examination records | 72 |
+| Student-seating examination sections | 67 |
+| GER sessions | 5 |
 | Halls | 19 |
-| Invigilators | 40 (`P01`–`P40`) |
-| Invigilators required by the original university layout (`ceil(n/30)` + GER) | 208 (200 + 8) |
-| Real university invigilator duties | 306 |
+| Invigilators | 40 |
+| Time slots | 49 |
+| Active examination time slots | 33 |
 
-### 8.3. Data Assumptions
+A course examination group represents all students registered in the same course at the same time slot. It is identified using the combination of `course_code` and `ts_id`.
 
-- Student and invigilator identifiers are anonymized.
-- Student registrations are synthetic; seat counts per exam match the real counts.
-- The clean registration set contains no conflicts.
-- Hall capacities are estimated, not official. `capacity_assumed` is calculated as the largest observed seat count plus 5%, rounded up to the nearest 10.
-- The 19 halls in the timetable are treated as the complete hall inventory.
-- A hall is available whenever it is not occupied or marked unavailable.
-- Only the 40 listed invigilators can be assigned.
-- The invigilator ratio counts `PROTECTOR` and `SUPERVISOR` together.
-- The minimum staffing rule is `ceil(n/30)`; the upper limit of one invigilator per 25 students is not enforced.
-- GER sessions are invigilation-only. Their halls and time slots are fixed by the dataset, they have no seating task, and they occupy their hall and assigned invigilators.
-- Exam duration is 60 minutes with 15-minute gaps, resulting in 7 slots per day.
+The dataset distinguishes between:
 
-### 8.4. Baseline
+- **Exam Group:** A course examination at a specific time slot.
+- **Section:** An examination section in the original university layout, identified by `exam_id`.
+- **Placement:** A combination of an examination group and a hall in which students are seated.
 
-The university's real invigilator assignment is stored in `baseline_assignments.csv` and contains 306 duties.
+The original dataset contains 67 student-seating sections distributed across 48 examination groups, in addition to 5 GER sessions.
 
-It is over-staffed relative to the minimum rule:
+GER sessions are invigilation-only sessions. They do not require student seating, but they have fixed invigilator requirements.
 
-- The university used 298 duties for the 67 student seating sections.
-- The minimum rule `ceil(n/30)` requires 200 invigilators for those original sections.
-- 33 of the 67 seating sections use more invigilators than required.
-- The real timetable has approximately 7–8 duties per invigilator.
+**Dataset assumptions:**
 
-The agent should be compared with the university baseline using:
-
-- Number of invigilators used.
-- Percentage of required assignments filled.
-- Invigilator workload fairness.
-- Scheduling conflicts.
-- Hall capacity violations.
-
-Additional algorithmic baselines include random and greedy assignment.
-
-All methods must use the same feasibility rules during the main evaluation.
-
-### 8.5. Difficulty Scenarios
-
-| File | Content |
-|---|---|
-| `ta_availability.csv` | Easy case, feasible by construction |
-| `ta_availability_scenarios.csv` | Unavailable cells for 15 harder scenarios (5 levels × 3 replicates) |
-| `ta_scenario_summary.csv` | Summary of the 15 availability scenarios |
-| `disruption_scenarios.csv` | 10 invigilator-unavailable and 6 hall-unavailable events |
-
-Additional notes:
-
-- 9 of the 15 availability scenarios are feasible.
-- 6 are infeasible by design (`necessarily_infeasible = True`).
-- The scenario summary was computed for the university's original section layout. Since the agent creates its own placements, `necessarily_infeasible` should be treated as a guide rather than a guaranteed result for every agent-generated schedule.
-- The busiest slot under the minimum rule is Sunday, 8 November 2026, at 13:30, requiring 37 of the 40 invigilators, leaving 3 spare.
-
-### 8.6. Evaluation Metrics
-
-The system is evaluated using:
-
-1. Invigilator double-bookings.
-2. Hall overcrowding cases.
-3. Percentage of required assignments filled, reported separately for seating and invigilation.
-4. Student-conflict detection precision and recall.
-5. Invigilators used versus required versus the university baseline.
-6. Invigilator workload fairness.
-7. Cumulative reward.
-8. Recovery performance under disruption scenarios.
-9. Number of placements created per exam group.
-10. Additional invigilators used because of placement fragmentation.
+- Student registrations are synthetic or anonymized.
+- Hall capacities are estimated rather than officially confirmed.
+- The 19 halls represent the available hall inventory in the dataset.
+- Both `PROTECTOR` and `SUPERVISOR` count toward the required invigilator ratio.
+- The examination timetable is fixed.
 
 ---
 
-## 9. Points to Confirm with the Mentor
+### 3. Problem Formulation
 
-The following assumptions require mentor confirmation:
+The problem is modeled as a Markov Decision Process:
 
-1. The staffing ratio counts all invigilators (`PROTECTOR` and `SUPERVISOR`) and uses only the minimum `ceil(n/30)`, without enforcing an upper limit of one per 25 students.
+\[
+MDP=(S,A,P,R,\gamma)
+\]
 
-2. GER sessions are invigilation-only, with fixed halls and fixed invigilator requirements.
+Where:
 
-3. Student overlaps and daily-limit violations are detected and reported, not repaired by the agent.
+- \(S\): The set of possible scheduling states.
+- \(A\): The set of possible seating and invigilation actions.
+- \(P\): The state transition function.
+- \(R\): The reward function.
+- \(\gamma\): The discount factor used by the RL algorithm.
 
-4. When invigilators or halls are insufficient, the episode is evaluated using the percentage of assignments completed rather than being declared entirely invalid.
+The agent processes examination time slots chronologically. For each time slot, it completes student seating before assigning invigilators.
 
-5. The agent may choose any available hall and any valid split of students for an exam group, rather than keeping the university's original section layout.
+---
 
-6. Official hall capacities and real student registrations should replace estimated and synthetic values when they become available.
+### 4. State Space (S)
 
-7. The reward design gives positive staffing reward only up to the minimum requirement of the entire `exam_group`, while additional invigilators required by fragmented placements receive a penalty.
+The state represents the current scheduling situation.
 
-8. The discrete seating action set is suitable for the selected RL algorithm and can be adjusted based on training performance.
+It contains the following information:
 
+#### 4.1 Student Seating Information
+
+- Number of students still waiting to be seated in each examination group.
+- Number of students already seated in each placement.
+- Current hall occupancy.
+- Remaining capacity of each hall.
+- The examination group assigned to each occupied hall.
+
+#### 4.2 Invigilation Information
+
+- Invigilators assigned to each placement.
+- Number of invigilators currently assigned to each examination group.
+- Number of invigilators still required by each placement.
+- Invigilator availability for the current time slot.
+- Invigilator assignments and workload.
+- Invigilators already occupied during the current time slot.
+
+#### 4.3 Scheduling Information
+
+- Current examination time slot.
+- Current scheduling phase (seating or invigilation).
+- Hall availability.
+- Hall disruption status.
+- GER session requirements and assignments.
+
+The state is updated after every valid action.
+
+---
+
+### 5. Action Space (A)
+
+The agent performs two main types of actions:
+
+1. Student seating actions.
+2. Invigilator assignment actions.
+
+#### 5.1 Student Seating Action
+
+The seating action is represented as:
+
+\[
+a_{seat}=(exam\_group,hall,k)
+\]
+
+Where:
+
+- `exam_group`: The examination group being assigned.
+- `hall`: The selected examination hall.
+- `k`: The number of students to seat in that hall.
+
+A seating action is valid only if:
+
+1. The examination group belongs to the current time slot.
+2. The selected hall is available.
+3. The hall is not occupied by a different examination group during the same time slot.
+4. The hall is not unavailable because of a disruption.
+5. The selected number of students is positive.
+6. The number of students does not exceed the remaining students or the remaining hall capacity.
+
+A hall may contain multiple placements only when they belong to the same examination group and time slot.
+
+**Discrete Seating Action Values**
+
+To avoid an unlimited action space, the agent uses a discrete set of possible seating quantities.
+
+The base action values are:
+
+\[
+K_{base}=\{1,5,10,20,30,40,\ldots,300\}
+\]
+
+For each state, calculate:
+
+\[
+L=\min(\text{remaining students},\text{remaining hall capacity})
+\]
+
+The valid seating quantities are the base values that do not exceed \(L\), together with \(L\) itself when it is positive.
+
+Duplicate values are removed.
+
+This allows the agent to choose either a predefined seating quantity or the exact remaining number of students or available seats.
+
+**Implementation note:** Since the valid values depend on the current state, the environment and RL agent must agree on how these actions are encoded. For example, they can use a fixed action representation with an action mask, or another consistent action-encoding approach. This must be agreed upon by the environment and agent developers before implementation.
+
+#### 5.2 Invigilator Assignment Action
+
+The invigilation action is represented as:
+
+\[
+a_{inv}=(person,placement)
+\]
+
+Where:
+
+- `person`: The selected invigilator.
+- `placement`: The placement requiring invigilation.
+
+An assignment is valid only if:
+
+1. The invigilator is available during the current time slot.
+2. The invigilator is not already assigned to another examination at the same time.
+3. The invigilator is not already assigned to the same placement.
+4. The placement still requires an additional invigilator.
+5. The assignment does not violate any hard scheduling constraint.
+
+The `PROTECTOR` and `SUPERVISOR` roles both count toward the required invigilator ratio.
+
+#### 5.3 GER Assignment Actions
+
+GER sessions do not require student seating.
+
+Their invigilator assignments are handled separately using the fixed requirements specified in the dataset.
+
+The agent may assign available invigilators to GER sessions until their required numbers are fulfilled.
+
+---
+
+### 6. State Transition Function (P)
+
+The transition function describes how the environment changes after an action.
+
+#### 6.1 After a Seating Action
+
+When the agent assigns \(k\) students to a hall:
+
+- The number of unseated students in the examination group decreases by \(k\).
+- The number of seated students in the selected placement increases by \(k\).
+- The hall occupancy increases by \(k\).
+- The remaining hall capacity decreases by \(k\).
+- The placement's invigilator requirement is updated.
+
+If the action is invalid, the environment rejects it or penalizes it in experiments where invalid actions are explicitly allowed.
+
+#### 6.2 After an Invigilator Assignment
+
+When an invigilator is assigned:
+
+- The invigilator is added to the selected placement.
+- The number of currently assigned invigilators increases.
+- The number of missing invigilators decreases.
+- The invigilator becomes unavailable for another examination during the same time slot.
+- The invigilator's workload is updated.
+
+#### 6.3 During Disruptions
+
+The environment may introduce disruptions such as:
+
+- An invigilator becoming unavailable.
+- A hall becoming unavailable.
+
+When a hall becomes unavailable, its affected seating assignments must be reconsidered according to the environment's recovery rules.
+
+When an invigilator becomes unavailable, the affected assignment is cancelled and the placement requires a replacement if it still needs that invigilator.
+
+The environment must update the state immediately after a disruption so that the agent works with the current availability and assignment information.
+
+---
+
+### 7. Scheduling Constraints
+
+The generated schedule must respect the following constraints.
+
+#### 7.1 Hall Capacity
+
+The number of students assigned to a hall must never exceed its capacity.
+
+\[
+\text{Hall Occupancy}\leq\text{Hall Capacity}
+\]
+
+#### 7.2 One Examination Group per Hall per Time Slot
+
+A hall cannot host two different examination groups during the same time slot.
+
+Multiple placements in the same hall are allowed only when they belong to the same examination group.
+
+#### 7.3 Invigilator Availability
+
+An invigilator can only be assigned if they are available during the examination time slot.
+
+#### 7.4 No Double Booking
+
+An invigilator cannot supervise two examinations at the same time.
+
+#### 7.5 Invigilator-to-Student Ratio
+
+Each placement requires:
+
+\[
+R_p=\left\lceil\frac{N_p}{30}\right\rceil
+\]
+
+Where:
+
+- \(R_p\): Minimum required invigilators for the placement.
+- \(N_p\): Number of students seated in that placement.
+
+The minimum number of invigilators required for an examination group is:
+
+\[
+R_g=\left\lceil\frac{N_g}{30}\right\rceil
+\]
+
+Where \(N_g\) is the total number of students in the examination group.
+
+Both `PROTECTOR` and `SUPERVISOR` assignments count toward these requirements.
+
+The placement-level requirement is a hard constraint. The group-level requirement is used to guide the reward function and discourage unnecessary fragmentation.
+
+#### 7.6 GER Requirements
+
+GER sessions have fixed invigilator requirements.
+
+The agent must fulfill these requirements without assigning students to halls.
+
+#### 7.7 Student Timetable Conflicts
+
+Student timetable conflicts are detected and reported separately.
+
+The conflict dataset contains:
+
+- Same-time examination overlaps.
+- Students assigned more than two examinations in one day.
+
+These conflicts are evaluated using the conflict-related dataset files. The agent is not responsible for changing the fixed examination timetable or repairing these registration conflicts.
+
+---
+
+### 8. Reward Function (R)
+
+The reward function encourages the agent to create a valid and efficient schedule.
+
+#### 8.1 Seating Reward
+
+For every valid seating action:
+
+\[
+R_{seat}=\frac{k}{30}
+\]
+
+Where \(k\) is the number of students seated by the action.
+
+This encourages the agent to seat students efficiently.
+
+#### 8.2 Invigilator Assignment Reward
+
+For normal student-seating examination groups:
+
+- The first \(R_g\) valid invigilator assignments across all placements of the group receive \(+1\) each.
+- Additional assignments needed to satisfy the individual placement requirements receive \(-0.5\) each.
+
+This encourages the agent to fulfill the group-level minimum while discouraging unnecessary additional invigilators caused by splitting students across too many placements.
+
+An assignment that exceeds the placement's required number of invigilators is not allowed during normal operation.
+
+#### 8.3 GER Assignment Reward
+
+For GER sessions, each valid assignment that fulfills a fixed invigilator requirement receives:
+
+\[
+R_{GER}=+1
+\]
+
+Assignments beyond the fixed requirement are not allowed.
+
+#### 8.4 Invalid Action Penalty
+
+During experiments where action masking is relaxed, invalid actions receive:
+
+\[
+R_{invalid}=-1
+\]
+
+In normal operation, action masking should prevent invalid actions whenever possible.
+
+#### 8.5 Completion Reward
+
+When all scheduling requirements are satisfied, the agent receives:
+
+\[
+R_{completion}=+2
+\]
+
+Completion requires:
+
+- All students to be seated.
+- All placements to have their required invigilators.
+- All GER requirements to be fulfilled.
+- No hard constraint violations.
+
+#### 8.6 Reward Handling During Disruptions
+
+Invigilator rewards must reflect the current valid assignments rather than repeatedly rewarding the same staffing requirement.
+
+When an invigilator assignment is cancelled because of a disruption, the reward contribution associated with that assignment must be reversed.
+
+A replacement assignment is then rewarded according to the updated number of currently assigned invigilators for the examination group.
+
+This prevents repeated assignment and cancellation cycles from generating artificial positive rewards.
+
+---
+
+### 9. Episode Termination
+
+An episode is considered successfully completed when:
+
+1. All students have been assigned to halls.
+2. All placements have received their required invigilators.
+3. All GER sessions have received their fixed invigilator requirements.
+4. No hard scheduling constraints are violated.
+
+An episode may also terminate unsuccessfully when no feasible actions remain and the schedule is incomplete.
+
+The environment should distinguish between successful completion and an incomplete or infeasible schedule.
+
+---
+
+### 10. Dataset and Availability Handling
+
+The base invigilator availability table contains records for all 40 invigilators across the 33 time slots that contain scheduled examination sessions.
+
+The remaining 16 time slots in the full timetable contain no examination sessions and therefore have no availability records.
+
+Missing records for these unused time slots must not be interpreted as invigilator unavailability.
+
+The dataset also includes disruption and availability scenarios for evaluating the system under different operating conditions.
+
+There are 15 availability scenarios, representing 5 availability levels with 3 repetitions each.
+
+The original-layout feasibility analysis identifies:
+
+- 9 feasible scenarios.
+- 6 infeasible scenarios.
+
+These results describe feasibility under the original examination layout. They do not necessarily determine whether a scenario is feasible after the RL agent changes student placements.
+
+---
+
+### 11. Evaluation Metrics
+
+The RL agent will be evaluated against non-RL approaches using the same feasibility rules.
+
+The evaluation will consider:
+
+| Metric | Purpose |
+|---|---|
+| Completion Rate | Percentage of episodes that produce complete schedules. |
+| Hall Capacity Violations | Number of hall capacity violations. |
+| Invigilator Double Bookings | Number of invigilators assigned to overlapping examinations. |
+| Student Conflict Precision and Recall | Ability to identify timetable conflicts. |
+| Invigilators Used | Total number of assigned invigilators. |
+| Invigilator Workload Fairness | How evenly duties are distributed. |
+| Cumulative Reward | Total reward collected during an episode. |
+| Disruption Recovery | Ability to recover after hall or invigilator disruptions. |
+| Placements per Exam Group | Number of hall placements created for each group. |
+| Extra Invigilators Due to Fragmentation | Additional invigilators required because students are split across multiple placements. |
+
+The main comparison will include:
+
+- Reinforcement Learning agent.
+- Random baseline.
+- Greedy baseline.
+
+All approaches must follow the same feasibility constraints to ensure a fair comparison.
+
+Action masking may be relaxed in separate ablation experiments to study the effect of invalid actions.
+
+---
+
+### 12. Dataset Validation Summary
+
+The dataset was checked for structural consistency and relationships between its main files.
+
+The validation results include:
+
+- All registration records reference existing students and courses.
+- No duplicate student-course registrations were found in the clean registration dataset.
+- The total number of registrations matches the total number of students across the 48 student-seating examination groups.
+- All examination records match their corresponding course and time-slot combinations.
+- No duplicate examination IDs were found.
+- Hall capacity assumptions match the documented estimation formula.
+- The baseline schedule contains no invigilator double bookings.
+- The baseline schedule contains no hall double bookings.
+- The injected conflict dataset contains 60 conflicts: 30 overlap conflicts and 30 daily-limit conflicts.
+- The disruption dataset contains 16 disruption events.
+- The availability scenario dataset contains 15 scenarios.
+
+The original baseline contains 306 invigilator duties:
+
+- 298 student-examination duties.
+- 8 GER duties.
+
+The minimum staffing requirement under the original layout is 208 invigilators' duties, while the baseline contains 306 assignments. This difference reflects additional staffing caused by the original placement structure.
+
+These checks support the structural consistency of the dataset under its documented assumptions. They do not establish that the synthetic data or estimated hall capacities represent official university records.
+
+---
+
+### 13. Implementation Coordination
+
+The following decisions must be coordinated between the team members:
+
+1. **Environment and Agent:** Agree on a consistent encoding for the discrete seating action set and its state-dependent action mask.
+2. **Reward Implementation:** Ensure that cancelled invigilator assignments do not generate repeated positive rewards.
+3. **Disruption Handling:** Define how affected student placements and invigilator assignments are updated after disruptions.
+4. **Evaluation:** Ensure that RL, random, and greedy approaches use the same feasibility constraints.
+5. **Action Masking:** Keep normal operation restricted to valid actions and use relaxed masking only for clearly defined experiments.
+
+---
+
+### 14. Open Questions for Mentor Confirmation
+
+The following points should be confirmed with the project mentor:
+
+1. Is counting both `PROTECTOR` and `SUPERVISOR` toward the invigilator-to-student ratio acceptable?
+2. Should the ratio remain one invigilator for every 30 students?
+3. Are the fixed GER invigilator requirements modeled correctly?
+4. Should student timetable conflicts remain separate from the agent's optimization problem?
+5. Is partial completion acceptable when no feasible actions remain?
+6. Is the proposed discrete seating action representation suitable for the selected RL algorithm?
+7. Are the reward values appropriate for balancing seating efficiency and invigilator minimization?
+8. Can the estimated hall capacities and synthetic registrations be used for the project evaluation?
+
+---
+
+### 15. Expected Outcome
+
+The expected outcome is an RL-based scheduling system that:
+
+- Assigns all students to available examination halls.
+- Respects hall capacities and fixed examination time slots.
+- Assigns available invigilators without double booking.
+- Fulfills placement-level and GER staffing requirements.
+- Responds to hall and invigilator disruptions.
+- Reduces unnecessary invigilator assignments.
+- Produces schedules that can be evaluated against random and greedy baselines.
+
+The final objective is to generate valid, efficient, and disruption-aware examination seating and invigilation schedules.
