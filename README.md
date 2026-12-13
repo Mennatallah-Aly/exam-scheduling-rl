@@ -1,4 +1,4 @@
-# Exam Seating and Invigilation Scheduling
+﻿# Exam Seating and Invigilation Scheduling
 
 The DQN assigns students to halls and invigilators to exams in the team's
 fixed timetable. It uses the [team environment](docs/environment_usage.md)
@@ -23,8 +23,8 @@ file uses PyTorch's ZIP serialization format.
 The same evaluation is the Docker image's default command.
 
 ```console
-docker build -t exam-scheduling-dqn:final .
-docker run --rm exam-scheduling-dqn:final
+docker build -t mennaly/exam-scheduling-rl:final .
+docker run --rm mennaly/exam-scheduling-rl:final
 ```
 
 ## Reproduce the results
@@ -72,3 +72,4 @@ changes are outside the environment's action space.
 OpenAI Codex and Claude Code assisted with the DQN implementation, evaluation, tests,
 packaging, figures and documentation. The published metrics were computed
 by running the repository code on the supplied data.
+
