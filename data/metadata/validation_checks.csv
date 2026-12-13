@@ -1,0 +1,32 @@
+check,expected,actual,note
+Students per day match PDF page headers (days matching),7,7,
+Halls per day match PDF page headers (days matching),7,7,
+Invigilators whose total duties match their own PDF page,40,40,
+Invigilators whose supervisor duties match their own PDF page,40,40,
+Total invigilator duties (sum of the 40 pages = 306),306,306,
+"Invigilator double-bookings (same person, same time slot)",0,0,
+"Hall double-bookings (two exams, same hall, same slot)",0,0,
+"Ratio rule, interpretation A (all invigilators): sessions meeting ceil(n/30)",INFO,67,of 67; band min..max: 35
+"Ratio rule, interpretation B (SUPERVISOR role only): sessions meeting ceil(n/30)",INFO,0,of 67; band min..max: 0
+"Ratio rule, interpretation C (PROTECTOR role only): sessions meeting ceil(n/30)",INFO,67,of 67; band min..max: 38
+Max students per protector in the real timetable,<= 30,29.7,
+Sessions with students per protector below 25 (proposal says 25-30),INFO,58,of 67 sessions
+Persons with 1-2 supervisor duties each (all 40?),40,40,"role is per exam, not per person"
+Duties per person range,7-8,7-8,
+[synthetic] seats per exam == PDF student count (exams matching),67,67,
+[synthetic] students with two exams in the same slot,0,0,
+[synthetic] student-days with more than 2 exams,0,0,
+[assumed] sessions above assumed hall capacity,0,0,
+[synthetic] baseline schedule feasible vs availability (unavailable-but-assigned),0,0,
+Peak demand in the university's own schedule (baseline),INFO,2026-11-08 13:30: 40/40; 2026-11-14 11:00: 39/40; 2026-11-11 08:30: 37/40,almost no slack
+Peak demand under the ceil(n/30) rule,INFO,2026-11-08 13:30: 37/40; 2026-11-14 11:00: 23/40; 2026-11-11 08:30: 21/40,
+[conflict test] injected student conflicts in registrations_with_conflicts,60,60,
+[conflict test] detector finds exactly the injected overlaps,True,True,
+[conflict test] detector finds exactly the injected daily-limit cases,True,True,
+[conflict test] conflicts found in the clean baseline registrations,0,0,
+[conflict test] sessions above assumed capacity after injection,0,0,
+[scenarios] harder TA scenarios (5 levels x 3 replicates),15,15,
+[scenarios] scenarios that cannot be fully staffed even in theory,INFO,6,agent is scored on % of duties filled
+"Total required invigilators: ceil(n/30), GER fixed at real count",208,208,baseline uses 306
+Sessions where the baseline uses more than the rule requires,INFO,33,of 72
+Student-seating sessions / invigilation-only (GER) sessions,INFO,67 / 5,
