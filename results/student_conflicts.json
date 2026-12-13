@@ -1,0 +1,16 @@
+{
+  "SAME_SLOT_OVERLAP": {
+    "expected_students": 30,
+    "flagged_students": 30,
+    "true_positives": 30,
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "DAILY_LIMIT_EXCEEDED": {
+    "expected_students": 30,
+    "flagged_students": 30,
+    "true_positives": 30,
+    "precision": 1.0,
+    "recall": 1.0
+  }
+}

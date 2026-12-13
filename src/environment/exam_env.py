@@ -166,26 +166,36 @@ class ExamSchedulingEnv(gym.Env[np.ndarray, np.ndarray]):
         """
         seating = np.zeros((self.group_count, self.hall_count, len(QUANTITIES) + 1), dtype=bool)
         staffing = np.zeros((self.group_count, self.hall_count, self.person_count), dtype=bool)
-        if not self.terminated:
-            for group in self._current_groups():
-                group = int(group)
-                if self.phase == "seating" and not self.group_is_ger[group]:
-                    for hall in range(self.hall_count):
-                        if not self.hall_available[hall] or self.hall_group[hall] not in (-1, group):
-                            continue
-                        quantities = self.valid_seating_quantities(group, hall)
-                        if quantities:
-                            for index, quantity in enumerate(QUANTITIES):
-                                seating[group, hall, index] = quantity in quantities
-                            seating[group, hall, REMAINDER_QUANTITY_INDEX] = True
-                elif self.phase == "invigilation":
-                    halls = [0] if self.group_is_ger[group] else range(self.hall_count)
-                    for hall in halls:
-                        for person in np.flatnonzero(self.available_people & ~self.busy_people):
-                            action = DecodedAction(ASSIGN_INVIGILATOR, group, hall, int(person), 1)
-                            staffing[group, hall, person] = self._validate(action) is None
-        return {"seating": seating, "invigilation": staffing,
-                "advance": np.array([not self.terminated and self._slot_complete()], dtype=bool)}
+        advance = np.zeros(1, dtype=bool)
+        if self.terminated:
+            return {"seating": seating, "invigilation": staffing, "advance": advance}
+
+        groups = self._current_groups()
+        if self.phase == "seating":
+            groups = groups[~self.group_is_ger[groups]]
+            free_seats = self.hall_capacities - self.hall_occupancy
+            limits = np.minimum(self.remaining_students[groups, None], free_seats)
+            eligible = (
+                (limits > 0)
+                & self.hall_available
+                & ((self.hall_group == -1) | (self.hall_group == groups[:, None]))
+            )
+            seating[groups, :, :REMAINDER_QUANTITY_INDEX] = (
+                eligible[:, :, None] & (np.asarray(QUANTITIES) <= limits[:, :, None])
+            )
+            seating[groups, :, REMAINDER_QUANTITY_INDEX] = eligible
+        else:
+            students = self.placement_students[groups]
+            required = (students + 29) // 30
+            needs_staff = self.placement_invigilators[groups] < required
+            ger = self.group_is_ger[groups]
+            needs_staff[ger, :] = False
+            ger_groups = groups[ger]
+            needs_staff[ger, 0] = self.ger_assignments[ger_groups] < self.group_ger_required[ger_groups]
+            staffing[groups] = needs_staff[:, :, None] & (self.available_people & ~self.busy_people)
+
+        advance[0] = self._slot_complete()
+        return {"seating": seating, "invigilation": staffing, "advance": advance}
 
     def _has_valid_action(self) -> bool:
         masks = self.action_masks()
