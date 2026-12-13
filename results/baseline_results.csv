@@ -1,0 +1,7 @@
+dataset,method,completion_rate,student_overlaps,ta_conflicts,hall_overcrowding,hall_conflicts,supervision_violations
+Small (10 exams),Random,100.0,146,6,3,3,0
+Small (10 exams),Greedy,60.0,0,0,0,0,0
+Medium (25 exams),Random,100.0,165,9,9,8,0
+Medium (25 exams),Greedy,40.0,0,0,0,0,0
+Large (50 exams),Random,100.0,344,12,18,9,0
+Large (50 exams),Greedy,48.0,0,0,0,0,0
