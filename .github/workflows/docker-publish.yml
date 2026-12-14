@@ -1,4 +1,4 @@
-﻿name: Build and Push Final Docker Image
+﻿name: Build, Push and Test Final Docker Image
 
 on:
   workflow_dispatch:
@@ -41,3 +41,19 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: mennaly/exam-scheduling-rl:final
+
+  clean-machine-test:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Pull final image
+        run: docker pull mennaly/exam-scheduling-rl:final
+
+      - name: Run final image and check runtime
+        run: |
+          start=$(date +%s)
+          timeout 300s docker run --rm mennaly/exam-scheduling-rl:final
+          elapsed=$(($(date +%s)-start))
+          echo "Runtime: ${elapsed} seconds"
+          test "$elapsed" -lt 300
