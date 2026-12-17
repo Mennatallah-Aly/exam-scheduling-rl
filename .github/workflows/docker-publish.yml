@@ -40,7 +40,7 @@ jobs:
           context: .
           platforms: linux/amd64
           push: true
-          tags: mennaly/exam-scheduling-rl:final
+          tags: mennaly/dsai402-2627-27:final
 
  
   clean-machine-test:
