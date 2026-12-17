@@ -48,12 +48,12 @@ jobs:
 
     steps:
       - name: Pull final image
-        run: docker pull mennaly/exam-scheduling-rl:final
+        run: docker pull mennaly/dsai402-2627-27:final
 
       - name: Run final image and check runtime
         run: |
           start=$(date +%s)
-          timeout 300s docker run --rm mennaly/exam-scheduling-rl:final
+          timeout 300s docker run --rm mennaly/dsai402-2627-27:final
           elapsed=$(($(date +%s)-start))
           echo "Runtime: ${elapsed} seconds"
           test "$elapsed" -lt 300
