@@ -90,3 +90,17 @@ with no false positives (precision 1.0, recall 1.0).
   between slots is outside the action space.
 - The Greedy baseline already solves every feasible test scenario, so these
   scenarios do not separate the DQN from a strong heuristic.
+- The DQN does not beat Greedy. Greedy supplied 70% of the actions during the
+  first 1,000 training steps as demonstrations, and the saved checkpoint comes
+  from episode 6 (357 updates), so the policy stays close to Greedy's.
+- Workload fairness is the DQN's main weakness for the domain: it uses fewer
+  distinct invigilators but gives some of them far more duties (workload
+  standard deviation about 6.3 vs 0.16 for Greedy). The reward has no
+  fairness term. In the real schedule each invigilator has 7 to 8 duties.
+- An episode ends at the first time slot that cannot be fully staffed, so in
+  the short-staffed L4/L5 scenarios the later slots are never scheduled. An
+  operational tool would schedule the remaining slots and report the
+  shortage instead.
+- The timetabling pre-study in `results/baseline_results.csv` uses small
+  synthetic datasets and a different task (placing exams into slots), so its
+  numbers are not comparable with the table above.
