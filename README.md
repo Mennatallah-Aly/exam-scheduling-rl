@@ -94,9 +94,3 @@ availability scenarios are synthetic, and hall capacities are estimates.
 The detector reports student conflicts in the fixed timetable. Exam-slot
 changes are outside the environment's action space.
 
-## AI assistance
-
-OpenAI Codex and Claude Code assisted with the DQN implementation, evaluation, tests,
-packaging, figures and documentation. The published metrics were computed
-by running the repository code on the supplied data.
-
