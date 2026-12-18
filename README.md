@@ -118,9 +118,3 @@ synthetic, and hall capacities are estimates (largest observed seating plus
 exams between slots is outside the environment's action space. Details:
 [data gaps](data/metadata/data_gaps.csv) and
 [decisions](data/metadata/decisions.csv).
-
-## AI assistance
-
-OpenAI Codex and Claude Code assisted with the DQN implementation, evaluation, tests,
-packaging, figures and documentation. The published metrics were computed
-by running the repository code on the supplied data.
