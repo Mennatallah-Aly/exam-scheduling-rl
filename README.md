@@ -20,12 +20,39 @@ and prints episode success, mean group completion and return for the base
 timetable, held-out availability scenarios and slot disruptions. The model's
 file uses PyTorch's ZIP serialization format.
 
-The same evaluation is the Docker image's default command.
+The same evaluation is the Docker image's default command. The image contains
+the sample dataset in `/data`, so it also runs without mounted folders:
 
 ```console
-docker build -t mennaly/exam-scheduling-rl:final .
-docker run --rm mennaly/exam-scheduling-rl:final
+docker build --platform linux/amd64 -t exam-scheduling:local .
+docker run --rm exam-scheduling:local
 ```
+
+## Submission container
+
+The submission container runs without arguments, reads the supplied dataset
+from `/data`, and writes `/out/results.csv`. Supply the dataset in the same
+layout as this repository's `data/` folder: `/data/raw` must contain
+`exams.csv`, `registrations.csv`, `halls.csv`, `invigilators.csv`, and
+`ta_availability.csv`. If the scenario files under `/data/test_cases` and
+`/data/metadata` are provided, the demo scenarios are evaluated as well;
+otherwise, only the base timetable is evaluated.
+
+The grader's read-only `/data` mount replaces the bundled sample dataset. An
+empty mount is reported as missing input and exits nonzero. `/out` must be a
+writable mount to retain results after the container exits. For a Linux test:
+
+```console
+mkdir -p sample_out
+chmod 777 sample_out
+docker run --rm --network none --read-only --tmpfs /tmp:rw,size=2g,exec,mode=1777 --cap-drop ALL --security-opt no-new-privileges --memory 8g --cpus 4 -v "$PWD/data:/data:ro" -v "$PWD/sample_out:/out:rw" exam-scheduling:local
+```
+
+If the required dataset is missing or incompatible with the saved model, the
+container prints an explanation, writes `/out/status.json`, and exits with a
+nonzero status. The saved model expects the same observation and action
+dimensions as its training dataset; matching dimensions alone do not prove
+that it is suitable for a different timetable.
 
 ## Reproduce the results
 
